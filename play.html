@@ -20,6 +20,7 @@
 </script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="auth.js"></script>
+<script src="data.js"></script>
 <link rel="icon" href="/favicon.ico" sizes="any">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
@@ -29,7 +30,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="theme.css">
 <style>
-  :root { --lh: 44px; }
+  :root { --lh: 54px; }
   body { display: flex; flex-direction: column; align-items: center; padding: 18px 20px 56px; }
   main { width: 100%; display: flex; flex-direction: column; align-items: center; }
 
@@ -56,21 +57,23 @@
   .test-box {
     position: relative; width: 100%; max-width: var(--shell);
     background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg);
-    padding: 40px 48px; box-shadow: var(--shadow-panel);
+    padding: 44px 56px; box-shadow: var(--shadow-panel);
   }
   .test-box::before {              /* faint brand line along the top edge */
     content: ''; position: absolute; left: 24px; right: 24px; top: -1px; height: 1px;
     background: var(--grad-h); opacity: .55;
   }
-  .words-viewport { height: calc(var(--lh) * 3); overflow: hidden; position: relative; }
+  .words-viewport { height: calc(var(--lh) * 4); overflow: hidden; position: relative; }
   .words {
-    font-family: var(--font-mono); font-size: 24px; line-height: var(--lh);
+    font-family: var(--font-mono); font-size: 30px; line-height: var(--lh);
     color: var(--untyped); user-select: none; letter-spacing: 0.3px;
-    position: relative; transition: transform 0.12s ease-out; will-change: transform;
+    position: relative; transition: transform 0.12s ease-out, filter .35s ease, opacity .35s ease; will-change: transform;
   }
-  .words.blurred { filter: blur(4px); opacity: 0.5; }
+  .words.blurred { filter: blur(8px); opacity: 0.5; }
   .words span.word { margin-right: 0.5em; display: inline-block; }
   .words span.letter { position: relative; }
+  /* the letter you are on: brighter than upcoming text, with a thick underline (no background box) */
+  .words span.word span.letter.current { color: var(--text); box-shadow: inset 0 -3px 0 var(--blue); }
   /* typed text: correct = bright, incorrect = rose with a tinted background and underline */
   .words span.word span.letter.correct { color: var(--text); }
   .words span.word span.letter.incorrect {
@@ -80,8 +83,8 @@
   }
   /* gliding caret: one element that slides to the next letter */
   .caret {
-    position: absolute; left: 0; top: 0; width: 2px; height: 28px; border-radius: 1px;
-    background: var(--blue); pointer-events: none;
+    position: absolute; left: 0; top: 0; width: 3px; height: 28px; border-radius: 2px;
+    background: linear-gradient(180deg, var(--blue), var(--violet)); pointer-events: none;
     transition: transform 0.1s ease-out; will-change: transform;
     animation: blink 1s step-end infinite;
   }
@@ -89,15 +92,24 @@
   @keyframes blink { 50% { opacity: 0; } }
 
   .overlay { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px; }
-  .overlay p { color: var(--text); font-family: var(--font-mono); font-size: 13.5px; text-shadow: 0 0 14px var(--card), 0 0 4px var(--card); }
+  .start-btn { max-width: min(92%, 460px); white-space: normal; text-align: center; line-height: 1.25; font-size: 18px; padding: 16px 34px; box-shadow: 0 18px 50px -18px rgba(99, 102, 241, 0.85); }
+  .start-btn:focus-visible { outline: 3px solid var(--text); outline-offset: 3px; }
+  .countdown { font-family: var(--font-mono); font-size: 84px; font-weight: 800; line-height: 1; color: var(--blue); }
   #hiddenInput { position: absolute; opacity: 0; pointer-events: none; }
   .touch-hint { display: none; margin-top: 12px; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-2); text-align: center; }
   @media (pointer: coarse) { .touch-hint { display: block; } }
 
+  @media (max-width: 1024px) {
+    :root { --lh: 48px; }
+    .test-box { padding: 34px 32px; }
+    .words { font-size: 26px; }
+  }
   @media (max-width: 640px) {
-    :root { --lh: 34px; }
-    .test-box { padding: 22px 18px; }
-    .words { font-size: 18px; }
+    :root { --lh: 38px; }
+    .test-box { padding: 24px 18px; }
+    .words { font-size: 20px; }
+    .start-btn { font-size: 16px; padding: 14px 22px; }
+    .countdown { font-size: 64px; }
   }
 
   /* ---------- results ---------- */
@@ -152,6 +164,40 @@
     .details { grid-template-columns: repeat(2, 1fr); }
     .results { padding: 28px 18px 22px; }
   }
+
+  /* ---------- Account EXP on the results screen ---------- */
+  .exp-card {
+    margin: 0 0 22px; padding: 18px 20px; border-radius: 14px; text-align: left;
+    background: linear-gradient(135deg, rgba(56, 189, 248, 0.08), rgba(139, 92, 246, 0.12)), var(--bg-2);
+    border: 1px solid var(--border); transition: border-color .3s ease, box-shadow .3s ease;
+  }
+  .exp-card.leveled { border-color: rgba(139, 92, 246, 0.7); box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.2), 0 22px 50px -30px rgba(139, 92, 246, 0.9); }
+  .exp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px 18px; flex-wrap: wrap; margin-bottom: 12px; }
+  .exp-earned { display: flex; align-items: baseline; gap: 8px; }
+  .exp-plus { font-family: var(--font-mono); font-size: 32px; font-weight: 800; line-height: 1; background: var(--grad); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .exp-unit { font-family: var(--font-mono); font-size: 12px; letter-spacing: .14em; color: var(--text-2); }
+  .exp-levelrow { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; }
+  .levelup {
+    font-family: var(--font-mono); font-size: 11px; font-weight: 800; letter-spacing: .12em; color: #0B0D17; background: var(--grad-h);
+    border-radius: 999px; padding: 4px 10px; animation: pop .5s cubic-bezier(.2, .9, .3, 1.3);
+  }
+  @keyframes pop { 0% { transform: scale(.6); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+  .exp-progress { font-family: var(--font-mono); font-size: 12px; color: var(--text-2); margin-top: 8px; }
+  .exp-chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .exp-chips:empty { display: none; }
+  .exp-chips span { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--violet-hi); border: 1px solid rgba(139, 92, 246, 0.5); background: rgba(139, 92, 246, 0.12); border-radius: 999px; padding: 3px 10px; }
+  .exp-card .linkbtn { margin-top: 10px; }
+  .exp-breakdown { list-style: none; margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--border); }
+  .exp-breakdown li { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; font-size: 13px; color: var(--text-2); }
+  .exp-breakdown li b { font-family: var(--font-mono); color: var(--text); font-variant-numeric: tabular-nums; }
+  .exp-breakdown li.neg b { color: var(--error); }
+  .toast {
+    position: fixed; left: 50%; top: 18px; z-index: 80; transform: translate(-50%, -24px); opacity: 0;
+    padding: 12px 20px; border-radius: 12px; background: var(--elevated); font-weight: 700; font-size: 14px;
+    border: 1px solid rgba(139, 92, 246, 0.65); box-shadow: 0 18px 40px -18px rgba(99, 102, 241, 0.85);
+    transition: opacity .3s ease, transform .3s ease; pointer-events: none;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
 </style>
 </head>
 <body>
@@ -168,6 +214,7 @@
       <div class="user-chip" id="userChip">
         <span class="avatar" id="userAvatar">G</span>
         <span class="uname" id="userName">Guest</span>
+        <span class="lvl hidden" id="userLevel"></span>
         <button class="linkbtn" id="userAction" type="button">sign in</button>
       </div>
     </div>
@@ -196,11 +243,12 @@
         <div class="caret hidden" id="caret"></div>
       </div>
       <div class="overlay" id="startOverlay">
-        <p>click here or start typing to begin</p>
+        <button class="btn primary big start-btn" id="startBtn" type="button">Press to Start or Hit Enter Key</button>
+        <div class="countdown hidden" id="countdown" aria-live="assertive"></div>
       </div>
-      <input id="hiddenInput" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Typing input" />
+      <input id="hiddenInput" tabindex="-1" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Typing input" />
     </div>
-    <div class="key-hint" id="testHint"><kbd>esc</kbd> restart</div>
+    <div class="key-hint" id="testHint"><kbd>enter</kbd> start &nbsp;&middot;&nbsp; <kbd>esc</kbd> restart</div>
     <div class="touch-hint">Best played with a physical keyboard.</div>
 
     <div class="results hidden" id="resultsBox">
@@ -224,8 +272,20 @@
       <div class="res-secondary">
         <div><div class="sv" id="finalAcc">0%</div><div class="lbl">accuracy</div></div>
         <div><div class="sv" id="finalWords">0</div><div class="lbl">correct words</div></div>
-        <div><div class="sv" id="finalMistakes">0</div><div class="lbl">mistakes</div></div>
+        <div><div class="sv" id="finalMistakes">0</div><div class="lbl">errors</div></div>
       </div>
+
+      <section class="exp-card hidden" id="expCard" aria-live="polite" aria-label="Account EXP">
+        <div class="exp-head">
+          <div class="exp-earned"><span class="exp-plus" id="expEarned">+0</span><span class="exp-unit">ACCOUNT EXP</span></div>
+          <div class="exp-levelrow"><span id="expLevelText"></span><span class="levelup hidden" id="levelUp">LEVEL UP!</span></div>
+        </div>
+        <div class="exp-track" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="100" id="expTrack"><div class="exp-fill" id="expFill"></div></div>
+        <div class="exp-progress" id="expProgress"></div>
+        <div class="exp-chips" id="expChips"></div>
+        <button class="linkbtn hidden" id="expDetailsBtn" type="button" aria-expanded="false" aria-controls="expBreakdown">how this was calculated</button>
+        <ul class="exp-breakdown hidden" id="expBreakdown"></ul>
+      </section>
 
       <div class="save-note" id="saveNote"></div>
 
@@ -255,6 +315,7 @@
       <div class="key-hint"><kbd>&crarr;</kbd> play again &nbsp;&middot;&nbsp; <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> duration &nbsp;&middot;&nbsp; <kbd>D</kbd> details</div>
     </div>
   </main>
+  <div class="toast hidden" id="levelToast" role="status" aria-live="polite"></div>
 
 <script>
   // ============================================================================
@@ -489,6 +550,17 @@
   const pbMsg = document.getElementById('pbMsg');
   const rankNote = document.getElementById('rankNote');
   const saveNote = document.getElementById('saveNote');
+  const expCard = document.getElementById('expCard');
+  const expEarned = document.getElementById('expEarned');
+  const expLevelText = document.getElementById('expLevelText');
+  const levelUpEl = document.getElementById('levelUp');
+  const expFill = document.getElementById('expFill');
+  const expTrack = document.getElementById('expTrack');
+  const expProgress = document.getElementById('expProgress');
+  const expChips = document.getElementById('expChips');
+  const expBreakdown = document.getElementById('expBreakdown');
+  const expDetailsBtn = document.getElementById('expDetailsBtn');
+  const levelToast = document.getElementById('levelToast');
   const pbProgress = document.getElementById('pbProgress');
   const pbFill = document.getElementById('pbFill');
   const pbMarker = document.getElementById('pbMarker');
@@ -509,6 +581,7 @@
 
   let renderedWordCount = 0;
   let wordEls = [];
+  let currentLetterEl = null;
   const caretEl = document.getElementById('caret');
   let caretIdleTimer = null;
   let finishedHandled = false;
@@ -557,32 +630,30 @@
     };
   })();
 
-  // ---- pre-test 3-2-1 countdown (UI-only; the engine's timer still starts on the first typed character) ----
+  // ---- starting a test: ONE start action (the button, or Enter), then a 3-2-1 countdown ----
+  // (UI-only; the engine's timer still starts on the first typed character)
   let phase = 'ready';            // ready | countdown | live
   let countdownTimers = [];
-  const overlayText = startOverlay.querySelector('p');
-  const READY_TEXT = 'click or press any key to start';
+  const startBtn = document.getElementById('startBtn');
+  const countdownEl = document.getElementById('countdown');
 
-  function setOverlayReady(){
-    overlayText.textContent = READY_TEXT;
-    overlayText.style.cssText = '';
+  function showReady(){
+    startBtn.classList.remove('hidden');
+    countdownEl.classList.add('hidden');
+    countdownEl.textContent = '';
   }
   function cancelCountdown(){
     countdownTimers.forEach(clearTimeout);
     countdownTimers = [];
   }
-  function startCountdown(){
-    if(phase !== 'ready') return;
+  function beginTest(){
+    if(phase !== 'ready') return;            // can never restart a test that is already counting down or running
     phase = 'countdown';
     SoundFX.unlock();
+    startBtn.classList.add('hidden');
+    countdownEl.classList.remove('hidden');
     [3, 2, 1].forEach((n, i) => {
-      countdownTimers.push(setTimeout(() => {
-        overlayText.textContent = n;
-        overlayText.style.fontSize = '64px';
-        overlayText.style.fontWeight = '800';
-        overlayText.style.color = 'var(--blue)';
-        SoundFX.count();
-      }, i * 1000));
+      countdownTimers.push(setTimeout(() => { countdownEl.textContent = n; SoundFX.count(); }, i * 1000));
     });
     countdownTimers.push(setTimeout(() => {
       phase = 'live';
@@ -641,6 +712,9 @@
     // last letter once the word is fully typed, waiting for space)
     const letters = wordEl.children;
     const idx = state.currentCharIndex;
+    if(currentLetterEl) currentLetterEl.classList.remove('current');
+    currentLetterEl = idx < letters.length ? letters[idx] : null;
+    if(currentLetterEl) currentLetterEl.classList.add('current');
     let x, y, h;
     if(idx < letters.length){
       const l = letters[idx];
@@ -682,6 +756,14 @@
     renderCaret();
     renderStats();
     checkFinish();
+  }
+
+  // keystrokes update the engine instantly; the screen is redrawn once per frame
+  let renderQueued = false;
+  function renderSoon(){
+    if(renderQueued) return;
+    renderQueued = true;
+    requestAnimationFrame(() => { renderQueued = false; render(); });
   }
 
   function checkFinish(){
@@ -740,18 +822,122 @@
     pbMsg.textContent = msg;
   }
 
-  function saveRun(state, uid, A){
-    if(state.wpm < 1){ saveNote.textContent = ''; return Promise.resolve(); }
+  // ---------- Account EXP card ----------
+  function expReset(){
+    expCard.classList.add('hidden');
+    expCard.classList.remove('leveled');
+    levelUpEl.classList.add('hidden');
+    expBreakdown.classList.add('hidden'); expBreakdown.textContent = '';
+    expChips.textContent = '';
+    expDetailsBtn.classList.add('hidden');
+    expDetailsBtn.setAttribute('aria-expanded', 'false');
+    expDetailsBtn.textContent = 'how this was calculated';
+    expFill.style.width = '0%';
+  }
+  function expShowMessage(big, text){
+    expReset();
+    expCard.classList.remove('hidden');
+    expEarned.textContent = big;
+    expLevelText.textContent = '';
+    expProgress.textContent = text;
+  }
+  let toastTimer = null;
+  function showToast(text){
+    levelToast.textContent = text;
+    levelToast.classList.remove('hidden');
+    requestAnimationFrame(() => levelToast.classList.add('show'));
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      levelToast.classList.remove('show');
+      setTimeout(() => levelToast.classList.add('hidden'), 320);
+    }, 4500);
+  }
+  function expRender(res){
+    const F = window.TB_FORMAT;
+    const e = res.exp || {};
+    const prog = res.progress || {};
+    const after = prog.after;
+    expReset();
+    expCard.classList.remove('hidden');
+    expDetailsBtn.classList.remove('hidden');
+    expEarned.textContent = '+' + (e.final || 0);
+
+    // record chips
+    const chips = [];
+    if(e.pb_wpm) chips.push('New best WPM');
+    if(e.pb_accuracy) chips.push('New best accuracy');
+    if(res.duplicate) chips.push('Already counted');
+    chips.forEach(t => { const c = document.createElement('span'); c.textContent = t; expChips.appendChild(c); });
+
+    // how the number was made
+    const rows = [['Base', e.base || 0, false], ['Speed bonus', e.wpm_bonus || 0, false], ['Accuracy bonus', e.accuracy_bonus || 0, false]];
+    if(e.pb_bonus) rows.push(['Personal best', e.pb_bonus, false]);
+    if(e.error_penalty) rows.push(['Errors', -e.error_penalty, true]);
+    rows.forEach(r => {
+      const li = document.createElement('li');
+      if(r[2]) li.className = 'neg';
+      const k = document.createElement('span'); k.textContent = r[0];
+      const v = document.createElement('b'); v.textContent = (r[1] > 0 ? '+' : '') + r[1];
+      li.appendChild(k); li.appendChild(v); expBreakdown.appendChild(li);
+    });
+    if(e.capped){
+      const li = document.createElement('li');
+      const k = document.createElement('span'); k.textContent = 'Maximum EXP for one run reached';
+      const v = document.createElement('b'); v.textContent = '+' + (e.final || 0);
+      li.appendChild(k); li.appendChild(v); expBreakdown.appendChild(li);
+    }
+
+    if(!after) return;
+    const leveled = !!prog.leveled_up;
+    expLevelText.textContent = leveled ? 'Level ' + prog.level_before + ' \u2192 Level ' + prog.level_after : 'Level ' + after.level;
+    expProgress.textContent = F.progressText(after);
+    const endPct = F.progressPercent(after);
+    // animate from where the bar was (or from empty after a level-up)
+    const startPct = (!leveled && prog.before) ? F.progressPercent(prog.before) : 0;
+    expFill.style.transition = 'none';
+    expFill.style.width = startPct + '%';
+    void expFill.offsetWidth;
+    expFill.style.transition = '';
+    requestAnimationFrame(() => { expFill.style.width = endPct + '%'; });
+    expTrack.setAttribute('aria-valuenow', String(Math.round(endPct)));
+    if(leveled){
+      levelUpEl.classList.remove('hidden');
+      expCard.classList.add('leveled');
+      showToast('Level up! You reached Level ' + prog.level_after);
+    }
+  }
+  expDetailsBtn.addEventListener('click', () => {
+    const nowHidden = expBreakdown.classList.toggle('hidden');
+    expDetailsBtn.setAttribute('aria-expanded', String(!nowHidden));
+    expDetailsBtn.textContent = nowHidden ? 'how this was calculated' : 'hide calculation';
+  });
+
+  // Saves the run through the server, which validates it and calculates + awards the EXP.
+  function saveRun(state, uid, A, matchId){
+    const D = window.TB_DATA;
+    if(state.wpm < 1){
+      saveNote.textContent = '';
+      expShowMessage('\u2014', 'Runs under 1 WPM are not counted.');
+      return Promise.resolve();
+    }
     const row = {
       user_id: uid,
+      match_id: matchId,                       // one id per finished run: sending it twice can only pay once
       duration: state.durationSeconds,
       wpm: state.wpm,
       accuracy: state.accuracy,
       correct_words: state.correctWords,
       mistakes: state.mistakes,
     };
-    return A.saveScore(row).then(() => {
-      saveNote.textContent = '\u2713 Saved to your account';
+    return D.submitRun(row).then(res => {
+      if(!res || !res.accepted){
+        saveNote.textContent = "This run couldn't be counted.";
+        expShowMessage('\u2014', 'This run was not counted.');
+        return;
+      }
+      saveNote.textContent = res.duplicate ? '\u2713 Already saved' : '\u2713 Saved to your account';
+      expRender(res);
+      if(res.progress && res.progress.after) D.publishProgress(uid, res.progress.after);   // updates the header level
       return Promise.all([A.myRank(state.durationSeconds, A.weekStart()), A.myRank(state.durationSeconds, null)])
         .then(([week, all]) => {
           const parts = [];
@@ -761,8 +947,9 @@
         })
         .catch(() => {});
     }, () => {
-      A.queueScore(row);
+      A.queueScore(row);                       // keeps the same match id, so retrying later can't double-pay
       saveNote.textContent = "Couldn't save this run right now \u2014 we'll try again next time you play.";
+      expShowMessage('\u2014', 'Your EXP will be added once this run is saved.');
     });
   }
 
@@ -798,6 +985,8 @@
     const localKey = 'castlerush_best_' + (window.CR_BEST_PREFIX || '') + dur;
     const localStored = parseInt(localStorage.getItem(localKey), 10);
     const localPrev = isNaN(localStored) ? null : localStored;
+    const matchId = window.TB_DATA.newMatchId();   // identifies THIS finished run
+    expReset();
 
     rankNote.textContent = '';
     saveNote.textContent = '';
@@ -810,15 +999,16 @@
     if(uid && A && A.configured){
       pbMsg.textContent = 'Checking your best\u2026';
       saveNote.textContent = 'Saving your run\u2026';
+      expShowMessage('\u2026', 'Calculating your EXP\u2026');
       A.cloudBest(uid, dur)
         .catch(() => localPrev)            // cloud unavailable: fall back to this device's best
         .then(prev => {
           showComparison(prev, wpm, localKey);
-          return saveRun(state, uid, A);
+          return saveRun(state, uid, A, matchId);
         });
     } else {
       showComparison(localPrev, wpm, localKey);
-      saveNote.innerHTML = 'Guest run \u2014 <a href="index.html">sign up</a> to save runs and join the leaderboard.';
+      saveNote.innerHTML = 'Guest run \u2014 <a href="index.html">sign up</a> to earn EXP, save runs and join the leaderboard.';
     }
 
     // Full internal stats — available for future modes/debugging.
@@ -847,7 +1037,7 @@
     measureLineHeight();
     cancelCountdown();
     phase = 'ready';
-    setOverlayReady();
+    showReady();
     TypingEngine.reset(durationSeconds);
     finishedHandled = false;
     wordsEl.style.transition = 'none';
@@ -876,18 +1066,18 @@
     const state = TypingEngine.getState();
     if(state.status === 'finished'){ e.preventDefault(); return; }
 
-    // typing is locked until the 3-2-1 countdown finishes
-    if(phase === 'ready'){
-      if(e.key.length === 1 || e.key === 'Enter'){ e.preventDefault(); startCountdown(); }
+    // typing is locked until the test has been started and the 3-2-1 countdown has finished.
+    // Only keys that would type or delete text are blocked; Tab, arrows etc. keep working (no keyboard trap).
+    if(phase !== 'live'){
+      if(e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') e.preventDefault();
       return;
     }
-    if(phase === 'countdown'){ e.preventDefault(); return; }
 
     if(e.key === 'Backspace'){
       e.preventDefault();
       TypingEngine.backspace();
       pokeCaret();
-      render();
+      renderSoon();
       return;
     }
     if(e.key === ' '){
@@ -900,7 +1090,7 @@
         clean ? SoundFX.type() : SoundFX.wrong();
       }
       pokeCaret();
-      render();
+      renderSoon();
       return;
     }
     if(e.key.length !== 1 || e.ctrlKey || e.metaKey || e.altKey) return; // let shortcuts/navigation pass through untouched
@@ -913,16 +1103,15 @@
     if(result === 'correct') SoundFX.type();
     else if(result === 'incorrect') SoundFX.wrong();
     pokeCaret();
-    render();
+    renderSoon();
   });
 
   hiddenInput.addEventListener('paste', (e) => e.preventDefault());
   hiddenInput.addEventListener('drop', (e) => e.preventDefault());
 
-  testBox.addEventListener('click', () => {
-    hiddenInput.focus();
-    startCountdown();
-  });
+  // Clicking in the text area never starts a test or removes the blur. Once a test is live it just refocuses the input.
+  testBox.addEventListener('click', () => { if(phase === 'live') hiddenInput.focus(); });
+  startBtn.addEventListener('click', beginTest);
 
   // ---- next actions: play again / change duration / details, plus keyboard shortcuts ----
   function syncDurationButtons(sec){
@@ -930,16 +1119,18 @@
       b.classList.toggle('active', parseInt(b.dataset.time, 10) === sec);
     });
   }
-  function playAgain(){
+  function restartTest(){                       // back to waiting: blurred text + the start button
     resetAll();
-    hiddenInput.focus();
-    startCountdown();
+    startBtn.focus({ preventScroll: true });
   }
-  function selectDuration(sec){
+  function playAgain(){                         // "play again" on the results screen is itself a start action
+    resetAll();
+    beginTest();
+  }
+  function selectDuration(sec){                 // changing the duration never starts a test
     syncDurationButtons(sec);
     resetAll(sec);
-    hiddenInput.focus();
-    startCountdown();
+    startBtn.focus({ preventScroll: true });
   }
   function toggleDetails(){
     const nowHidden = detailsPanel.classList.toggle('hidden');
@@ -949,13 +1140,24 @@
   document.querySelectorAll('#durationControls .btn[data-time], #resultDurations .btn[data-time]').forEach(btn => {
     btn.addEventListener('click', () => selectDuration(parseInt(btn.dataset.time, 10)));
   });
-  document.getElementById('restartBtn').addEventListener('click', playAgain);
+  document.getElementById('restartBtn').addEventListener('click', restartTest);
   document.getElementById('tryAgainBtn').addEventListener('click', playAgain);
   detailsBtn.addEventListener('click', toggleDetails);
 
   document.addEventListener('keydown', (e) => {
     if(e.ctrlKey || e.metaKey || e.altKey) return;
-    if(e.key === 'Escape'){ e.preventDefault(); playAgain(); return; }
+    if(e.key === 'Escape'){ e.preventDefault(); restartTest(); return; }
+    // Enter starts the test while it is waiting, but only when focus is on the page itself, the start
+    // button or the typing input. Enter on any other focused control keeps doing that control's own job,
+    // and Enter during a countdown or a running test does nothing.
+    if(e.key === 'Enter' && !e.repeat && phase === 'ready' && TypingEngine.getState().status === 'idle'){
+      const t = e.target;
+      if(!t || t === document.body || t === document.documentElement || t === startBtn || t === hiddenInput){
+        e.preventDefault();
+        beginTest();
+      }
+      return;
+    }
     if(TypingEngine.getState().status !== 'finished') return;
     // ignore shortcuts for a moment after the run ends, so keys still being
     // typed when time runs out can't trigger them by accident
@@ -978,7 +1180,7 @@
   resetAll(15);
   window.addEventListener('resize', function(){ measureLineHeight(); renderCaret(); });
   if(document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ measureLineHeight(); renderCaret(); });
-  hiddenInput.focus();
+  startBtn.focus({ preventScroll: true });
 
 </script>
 
@@ -997,6 +1199,20 @@
       chipAction.onclick = onAction;
     }
 
+    var D = window.TB_DATA, F = window.TB_FORMAT, lvlEl = document.getElementById('userLevel');
+    function paintLevel(p){
+      if(!p || !lvlEl) return;
+      lvlEl.textContent = 'LV. ' + p.level;
+      lvlEl.title = 'Level ' + p.level + ' \u00b7 ' + F.progressText(p);
+      lvlEl.classList.remove('hidden');
+    }
+    window.addEventListener('tb:progress', function(e){ paintLevel(e.detail); });
+    function loadLevel(uid){
+      var c = D.cachedProgress(uid);
+      if(c) paintLevel(c);                      // instant, then refreshed from the server
+      D.myProgress().then(function(p){ D.publishProgress(uid, p); }).catch(function(){});
+    }
+
     var guestMode = A ? A.isGuest() : true;
     // show something sensible immediately, then confirm with the real session
     setChip('Guest', 'sign in', function(){ location.href = 'index.html'; });
@@ -1008,6 +1224,7 @@
         window.CR_BEST_PREFIX = 'u_' + session.user.id + '_';
         window.CR_USER_ID = session.user.id;
         A.flushPending(session.user.id);
+        loadLevel(session.user.id);
         setChip(A.displayName(session.user), 'log out', function(){
           A.signOut().then(function(){ location.replace('index.html'); });
         });

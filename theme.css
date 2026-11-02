@@ -172,6 +172,17 @@ kbd {
   .header-actions { width: 100%; margin-left: 0; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
 }
 
+/* ---------- account level badge + EXP bar ---------- */
+.lvl {
+  display: inline-flex; align-items: center; white-space: nowrap;
+  font-family: var(--font-mono); font-size: 11px; font-weight: 700; letter-spacing: .04em;
+  color: var(--blue); background: rgba(56, 189, 248, 0.1);
+  border: 1px solid rgba(56, 189, 248, 0.45); border-radius: 999px; padding: 2px 8px;
+}
+.lvl.big { font-size: 13px; padding: 4px 12px; }
+.exp-track { height: 8px; border-radius: 6px; background: var(--bg); border: 1px solid var(--border); overflow: hidden; }
+.exp-fill { height: 100%; width: 0; border-radius: 6px; background: var(--grad-h); transition: width .8s cubic-bezier(.2, .8, .2, 1); }
+
 /* ---------- panels ---------- */
 .panel {
   background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg);

@@ -220,6 +220,17 @@ table.perf .dim { color: var(--muted); }
 .chart-dot { fill: var(--bg); stroke: var(--blue); stroke-width: 2.5; }
 .chart-dot.best { stroke: var(--violet-hi); fill: var(--violet-hi); }
 
+/* ---------- level display (header menu, home card, profile) ---------- */
+.menu-progress { padding: 10px 12px 12px; border-bottom: 1px solid var(--border); margin-bottom: 4px; }
+.menu-progress .mp-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; font-size: 13px; font-weight: 700; }
+.menu-progress .mp-text { margin-top: 6px; color: var(--text-2); font-family: var(--font-mono); font-size: 11px; }
+.level-block { margin-top: 14px; }
+.level-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+.level-exp { color: var(--text-2); font-family: var(--font-mono); font-size: 12px; }
+.account-btn .lvl { margin-left: -2px; }
+@media (max-width: 480px) { .account-btn .lvl { font-size: 10px; padding: 1px 6px; } }
+@media (max-width: 360px) { .topbar { padding: 0 10px; gap: 8px; } .topbar-actions { gap: 8px; } .account-btn { gap: 6px; padding-right: 8px; } .topbar .nav-link { padding: 9px 11px; } }
+
 /* ---------- responsive ---------- */
 @media (max-width: 1200px) {
   .page-grid { grid-template-columns: minmax(0, 1fr); }      /* stats + activity move below the main content */

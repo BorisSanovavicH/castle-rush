@@ -79,6 +79,64 @@
     }
   };
 
+  // ---------- Account EXP + levels (all numbers come from the database; nothing is calculated here) ----------
+  // my_progress() -> { exp, level, level_start, next_level_at, exp_into_level, exp_for_level, max_level }
+  DATA.myProgress = function () {
+    return Promise.resolve().then(function () { return client().rpc('my_progress').then(unwrap); });
+  };
+  var PKEY = function (uid) { return 'tb_progress_v1_' + uid; };
+  // last known progress, so the header can show a level instantly while the fresh value loads
+  DATA.cachedProgress = function (uid) {
+    try { var v = localStorage.getItem(PKEY(uid)); return v ? JSON.parse(v) : null; } catch (e) { return null; }
+  };
+  // remember + tell every part of the page (header, results, profile) that the progress changed
+  DATA.publishProgress = function (uid, p) {
+    if (!p) return;
+    try { localStorage.setItem(PKEY(uid), JSON.stringify(p)); } catch (e) {}
+    window.dispatchEvent(new CustomEvent('tb:progress', { detail: p }));
+  };
+  // one unique id per finished run: sending the same run twice can only ever pay once
+  DATA.newMatchId = function () {
+    if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
+    var b = new Uint8Array(16); crypto.getRandomValues(b);
+    b[6] = (b[6] & 0x0f) | 0x40; b[8] = (b[8] & 0x3f) | 0x80;
+    var h = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+    return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
+  };
+  // Saves a finished run AND awards EXP. The server validates the run and calculates the EXP;
+  // this call can't ask for a particular amount.
+  DATA.submitRun = function (row) {
+    return Promise.resolve().then(function () {
+      return client().rpc('submit_run', {
+        p_match_id: row.match_id || DATA.newMatchId(),
+        p_duration: row.duration, p_wpm: row.wpm, p_accuracy: row.accuracy,
+        p_correct_words: row.correct_words || 0, p_mistakes: row.mistakes || 0
+      }).then(unwrap);
+    });
+  };
+  // runs waiting in the retry queue (auth.js) are now saved through submit_run as well
+  if (A) {
+    A.saveScore = function (row) {
+      return DATA.submitRun(row).then(function (res) {
+        if (res && res.accepted && res.progress && res.progress.after && row.user_id) DATA.publishProgress(row.user_id, res.progress.after);
+        return true;
+      });
+    };
+  }
+
+  FORMAT.number = function (n) { return Number(n).toLocaleString('en-US'); };
+  // "8,450 / 8,600 EXP to next level"   or   "Max level · 72,500 EXP"
+  FORMAT.progressText = function (p) {
+    if (!p) return '';
+    if (p.max_level) return 'Max level \u00b7 ' + FORMAT.number(p.exp) + ' EXP';
+    return FORMAT.number(p.exp_into_level) + ' / ' + FORMAT.number(p.exp_for_level) + ' EXP to next level';
+  };
+  FORMAT.progressPercent = function (p) {
+    if (!p) return 0;
+    if (p.max_level) return 100;
+    return Math.max(0, Math.min(100, p.exp_into_level / p.exp_for_level * 100));
+  };
+
   window.TB_DATA = DATA;
   window.TB_FORMAT = FORMAT;
 })();

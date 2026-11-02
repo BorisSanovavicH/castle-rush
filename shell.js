@@ -85,5 +85,36 @@
   });
   window.matchMedia('(min-width: 901px)').addEventListener('change', function (m) { if (m.matches) setNav(false); });
 
+  // ---- account level: shown beside the name and in the account menu ----
+  function paintProgress(p) {
+    if (!p) return;
+    var F = window.TB_FORMAT;
+    var badge = $('accLevel');
+    if (badge) {
+      badge.textContent = 'LV. ' + p.level;
+      badge.title = 'Level ' + p.level + ' \u00b7 ' + F.progressText(p);
+      badge.classList.remove('hidden');
+    }
+    accBtn.setAttribute('aria-label', 'Account menu, level ' + p.level);
+    var box = $('menuProgress');
+    if (!box) {
+      box = document.createElement('div');
+      box.className = 'menu-progress'; box.id = 'menuProgress';
+      box.innerHTML = '<div class="mp-top"><span>Account level</span><span class="lvl" id="mpLvl"></span></div>' +
+        '<div class="exp-track"><div class="exp-fill" id="mpFill"></div></div><div class="mp-text" id="mpText"></div>';
+      accMenu.insertBefore(box, accMenu.firstChild);
+    }
+    $('mpLvl').textContent = 'LV. ' + p.level;
+    $('mpFill').style.width = F.progressPercent(p) + '%';
+    $('mpText').textContent = F.progressText(p);
+  }
+  window.addEventListener('tb:progress', function (e) { paintProgress(e.detail); });
+  ready.then(function (user) {
+    if (user.guest || !window.TB_DATA) return;
+    var cached = window.TB_DATA.cachedProgress(user.id);
+    if (cached) paintProgress(cached);                                    // instant, then refreshed below
+    window.TB_DATA.myProgress().then(function (p) { window.TB_DATA.publishProgress(user.id, p); }).catch(function () {});
+  });
+
   window.TB_SHELL = { ready: ready };
 })();

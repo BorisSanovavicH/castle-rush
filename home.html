@@ -45,7 +45,7 @@
       <a class="nav-link with-icon" href="leaderboard.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4"/><path d="M12 13v4M9 21h6M10 17h4"/></svg><span class="t">Leaderboard</span></a>
       <div class="account" id="account">
         <button class="account-btn" id="accountBtn" type="button" aria-expanded="false" aria-controls="accountMenu" aria-label="Account menu">
-          <span class="avatar" id="accAvatar">&middot;</span><span class="acc-name" id="accName">&hellip;</span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>
+          <span class="avatar" id="accAvatar">&middot;</span><span class="acc-name" id="accName">&hellip;</span><span class="lvl hidden" id="accLevel"></span><svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px"><path d="M6 9l6 6 6-6"/></svg>
         </button>
         <div class="account-menu hidden" id="accountMenu"></div>
       </div>
@@ -115,6 +115,10 @@
             <div class="identity">
               <span class="avatar" id="idAvatar">&middot;</span>
               <div><div class="name" id="idName">&hellip;</div><div class="meta" id="idMeta">&nbsp;</div></div>
+            </div>
+            <div class="level-block hidden" id="levelBlock">
+              <div class="level-row"><span class="lvl big" id="idLevel"></span><span class="level-exp" id="idExpText"></span></div>
+              <div class="exp-track" role="progressbar" aria-label="Progress to next level" aria-valuemin="0" aria-valuemax="100" id="idTrack"><div class="exp-fill" id="idBar"></div></div>
             </div>
           </section>
 
@@ -221,6 +225,17 @@
     D.recentRuns(user.id, 4).then(renderRecent)
       .catch(function (e) { console.error(e); $('recentList').textContent = ''; errorBox('recentError', load); });
   }
+
+  function renderLevel(p) {
+    if (!p) return;
+    $('levelBlock').classList.remove('hidden');
+    $('idLevel').textContent = 'LV. ' + p.level;
+    $('idExpText').textContent = F.progressText(p);
+    var pct = F.progressPercent(p);
+    $('idBar').style.width = pct + '%';
+    $('idTrack').setAttribute('aria-valuenow', String(Math.round(pct)));
+  }
+  window.addEventListener('tb:progress', function (e) { renderLevel(e.detail); });
 
   window.TB_SHELL.ready.then(function (user) {
     current = user;
