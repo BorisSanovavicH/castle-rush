@@ -1,0 +1,9 @@
+{
+  "rewrites": [
+    { "source": "/result/:id/card.png", "destination": "/api/og?id=:id" },
+    { "source": "/result/:id", "destination": "/api/result?id=:id" }
+  ],
+  "functions": {
+    "api/og.js": { "includeFiles": "api/_fonts/**" }
+  }
+}

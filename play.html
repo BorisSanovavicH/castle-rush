@@ -290,7 +290,11 @@
       <div class="save-note" id="saveNote"></div>
 
       <div class="res-actions">
-        <button class="btn primary big" id="tryAgainBtn" type="button">play again <kbd>&crarr;</kbd></button>
+        <div class="res-primary">
+          <button class="btn primary big" id="tryAgainBtn" type="button">play again <kbd>&crarr;</kbd></button>
+          <button class="btn big share-btn" id="shareBtn" type="button" aria-haspopup="dialog" aria-disabled="true" disabled><span class="share-icon" aria-hidden="true"></span><span class="share-label">Share Result</span></button>
+        </div>
+        <div class="share-note" id="shareNote" aria-live="polite"></div>
         <div class="res-more">
           <span class="lbl">change duration</span>
           <div class="controls segmented" id="resultDurations" role="group" aria-label="Change duration">
@@ -316,6 +320,7 @@
     </div>
   </main>
   <div class="toast hidden" id="levelToast" role="status" aria-live="polite"></div>
+  <script src="share.js"></script>
 
 <script>
   // ============================================================================
@@ -912,12 +917,18 @@
     expDetailsBtn.textContent = nowHidden ? 'how this was calculated' : 'hide calculation';
   });
 
+  // talks to share.js without ever letting a sharing problem break the results screen
+  function share(fn, a, b){
+    try { if(window.TB_SHARE && window.TB_SHARE[fn]) window.TB_SHARE[fn](a, b); } catch(e) {}
+  }
+
   // Saves the run through the server, which validates it and calculates + awards the EXP.
   function saveRun(state, uid, A, matchId){
     const D = window.TB_DATA;
     if(state.wpm < 1){
       saveNote.textContent = '';
       expShowMessage('\u2014', 'Runs under 1 WPM are not counted.');
+      share('unavailable', 'Runs under 1 WPM can\u2019t be shared.');
       return Promise.resolve();
     }
     const row = {
@@ -933,10 +944,21 @@
       if(!res || !res.accepted){
         saveNote.textContent = "This run couldn't be counted.";
         expShowMessage('\u2014', 'This run was not counted.');
+        share('unavailable', 'This run can\u2019t be shared.');
         return;
       }
       saveNote.textContent = res.duplicate ? '\u2713 Already saved' : '\u2713 Saved to your account';
       expRender(res);
+      if(res.share_id && res.public !== false){
+        share('ready', {
+          shareId: res.share_id, wpm: state.wpm, accuracy: state.accuracy, errors: state.mistakes,
+          duration: state.durationSeconds, personalBest: resultsBox.classList.contains('record'),
+        });
+      } else if(res.public === false){
+        share('unavailable', '', 'Public sharing is turned off. <a href="profile.html">Change it in your profile</a>.');
+      } else {
+        share('unavailable', 'Sharing isn\u2019t available yet.');
+      }
       if(res.progress && res.progress.after) D.publishProgress(uid, res.progress.after);   // updates the header level
       return Promise.all([A.myRank(state.durationSeconds, A.weekStart()), A.myRank(state.durationSeconds, null)])
         .then(([week, all]) => {
@@ -950,6 +972,7 @@
       A.queueScore(row);                       // keeps the same match id, so retrying later can't double-pay
       saveNote.textContent = "Couldn't save this run right now \u2014 we'll try again next time you play.";
       expShowMessage('\u2014', 'Your EXP will be added once this run is saved.');
+      share('unavailable', 'Sharing is available once this run is saved.');
     });
   }
 
@@ -1000,6 +1023,7 @@
       pbMsg.textContent = 'Checking your best\u2026';
       saveNote.textContent = 'Saving your run\u2026';
       expShowMessage('\u2026', 'Calculating your EXP\u2026');
+      share('pending');
       A.cloudBest(uid, dur)
         .catch(() => localPrev)            // cloud unavailable: fall back to this device's best
         .then(prev => {
@@ -1008,7 +1032,8 @@
         });
     } else {
       showComparison(localPrev, wpm, localKey);
-      saveNote.innerHTML = 'Guest run \u2014 <a href="index.html">sign up</a> to earn EXP, save runs and join the leaderboard.';
+      saveNote.innerHTML = 'Guest run \u2014 <a href="index.html">sign up</a> to earn EXP, save runs, share results and join the leaderboard.';
+      share('guest');
     }
 
     // Full internal stats — available for future modes/debugging.
@@ -1035,6 +1060,7 @@
 
   function resetAll(durationSeconds){
     measureLineHeight();
+    share('reset');
     cancelCountdown();
     phase = 'ready';
     showReady();
@@ -1146,6 +1172,7 @@
 
   document.addEventListener('keydown', (e) => {
     if(e.ctrlKey || e.metaKey || e.altKey) return;
+    if(window.TB_SHARE && window.TB_SHARE.isOpen()) return;          // the share dialog is open: it owns the keyboard
     if(e.key === 'Escape'){ e.preventDefault(); restartTest(); return; }
     // Enter starts the test while it is waiting, but only when focus is on the page itself, the start
     // button or the typing input. Enter on any other focused control keeps doing that control's own job,
@@ -1162,7 +1189,13 @@
     // ignore shortcuts for a moment after the run ends, so keys still being
     // typed when time runs out can't trigger them by accident
     if(performance.now() - finishedAt < 700) return;
-    if(e.key === 'Enter'){ e.preventDefault(); playAgain(); }
+    if(e.key === 'Enter'){
+      // Enter means "play again" only when focus is on the page itself; on a focused button or link
+      // (Share Result, a duration chip...) Enter keeps doing that control's own job.
+      const t = e.target;
+      if(t && t !== document.body && t !== document.documentElement && t.closest && t.closest('button, a, input, select, textarea, [role="button"], [role="switch"]')) return;
+      e.preventDefault(); playAgain();
+    }
     else if(e.key === '1' || e.key === '2' || e.key === '3'){ selectDuration([15, 30, 60][Number(e.key) - 1]); }
     else if(e.key === 'd' || e.key === 'D'){ toggleDetails(); }
   });

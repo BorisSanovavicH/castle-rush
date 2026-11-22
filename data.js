@@ -137,6 +137,19 @@
     return Math.max(0, Math.min(100, p.exp_into_level / p.exp_for_level * 100));
   };
 
+  // ---------- public result links (privacy switch) ----------
+  // true when the player allows their results to be shared publicly (the default)
+  DATA.mySharing = function (uid) {
+    return Promise.resolve().then(function () {
+      return client().from('profiles').select('public_results').eq('id', uid).maybeSingle().then(unwrap);
+    }).then(function (row) { return row ? row.public_results !== false : true; });
+  };
+  DATA.setPublicSharing = function (enabled) {
+    return Promise.resolve().then(function () {
+      return client().rpc('set_public_sharing', { p_enabled: !!enabled }).then(unwrap);
+    });
+  };
+
   window.TB_DATA = DATA;
   window.TB_FORMAT = FORMAT;
 })();

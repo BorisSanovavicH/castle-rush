@@ -1,0 +1,9 @@
+{
+  "name": "typebound",
+  "version": "1.0.0",
+  "private": true,
+  "description": "TypeBound - Your Skill. Your Climb.",
+  "dependencies": {
+    "@resvg/resvg-js": "2.6.2"
+  }
+}
