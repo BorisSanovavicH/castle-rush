@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Leaderboard · TypeBound</title>
 <meta name="description" content="TypeBound — Your Skill. Your Climb. Competitive typing tests with 15, 30 and 60 second runs and live leaderboards.">
-<meta name="theme-color" content="#0B0D17">
+<meta name="theme-color" content="#F2F3F6">
 <meta property="og:title" content="TypeBound — Your Skill. Your Climb.">
 <meta property="og:description" content="Competitive typing tests with live leaderboards.">
 <meta property="og:type" content="website">
@@ -31,7 +31,7 @@
   .board { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; box-shadow: var(--shadow-panel); }
   .row {
     position: relative; display: grid; grid-template-columns: 56px 1fr 80px 90px; align-items: center; gap: 8px;
-    padding: 13px 20px; border-bottom: 1px solid rgba(43, 49, 80, 0.7); font-family: var(--font-mono); font-size: 14px;
+    padding: 13px 20px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 14px;
   }
   .row { min-height: 52px; }
   .row:last-child { border-bottom: none; }
@@ -42,30 +42,34 @@
   .row .acc { text-align: right; color: var(--text-2); }
   .row .wp { text-align: right; font-weight: 800; font-size: 16px; color: var(--text); font-variant-numeric: tabular-nums; }
 
-  /* top three: soft brand tint, accent bar on the left, and a rank badge */
-  .row.r1, .row.r2, .row.r3 { background: linear-gradient(90deg, rgba(56, 189, 248, 0.14), rgba(139, 92, 246, 0.08) 55%, transparent); }
-  .row.r1::before, .row.r2::before, .row.r3::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--grad); }
-  .row.r2::before { opacity: .7; }
-  .row.r3::before { opacity: .45; }
+  /* top three: a soft tint, a thin bar on the left and a rank badge: lavender, dusty blue, mint */
+  .row.r1 { background: var(--accent-soft); }
+  .row.r2 { background: var(--dusty-soft); }
+  .row.r3 { background: var(--mint-soft); }
+  .row.r1::before, .row.r2::before, .row.r3::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; }
+  .row.r1::before { background: var(--accent-mid); }
+  .row.r2::before { background: var(--dusty); }
+  .row.r3::before { background: var(--mint); }
   .row.r1 .rk, .row.r2 .rk, .row.r3 .rk {
     display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 8px;
-    font-weight: 800; color: #0B0D17; background: var(--grad);
+    font-weight: 800; color: var(--text);
   }
-  .row.r2 .rk { opacity: .85; }
-  .row.r3 .rk { opacity: .7; }
-  .row.r1 .wp { color: var(--blue); }
-  .row.me:not(.r1):not(.r2):not(.r3) { background: rgba(56, 189, 248, 0.07); }
-  .row.me::after { content: ''; position: absolute; inset: 0; border: 1px solid rgba(56, 189, 248, 0.45); pointer-events: none; }
+  .row.r1 .rk { background: var(--accent-fill); }
+  .row.r2 .rk { background: var(--dusty-fill); }
+  .row.r3 .rk { background: var(--mint-fill); }
+  .row.r1 .wp { color: var(--accent); }
+  .row.me:not(.r1):not(.r2):not(.r3) { background: var(--bg-2); }
+  .row.me::after { content: ''; position: absolute; inset: 0; border: 1px solid rgba(95, 80, 178, 0.45); pointer-events: none; }
   .you-tag {
-    flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 700; line-height: 1; color: var(--blue);
-    border: 1px solid rgba(56, 189, 248, 0.55); border-radius: 999px; padding: 3px 7px;
+    flex: none; font-family: var(--font-mono); font-size: 10px; font-weight: 700; line-height: 1; color: var(--accent);
+    border: 1px solid rgba(95, 80, 178, 0.5); border-radius: 999px; padding: 3px 7px;
   }
 
   .state { padding: 44px 20px; text-align: center; color: var(--text-2); font-size: 14px; line-height: 1.6; }
   .state b { color: var(--text); display: block; font-size: 16px; margin-bottom: 6px; }
   .you-card, .cta { margin-top: 16px; padding: 14px 18px; border-radius: var(--radius); font-size: 14px; text-align: center; background: var(--card); border: 1px solid var(--border); color: var(--text-2); }
-  .you-card b { color: var(--blue); font-family: var(--font-mono); }
-  .cta a { color: var(--blue); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
+  .you-card b { color: var(--accent); font-family: var(--font-mono); }
+  .cta a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; font-weight: 600; }
   .note { margin-top: 18px; text-align: center; font-family: var(--font-mono); font-size: 11px; color: var(--text-2); }
 
   @media (max-width: 560px) {
@@ -80,8 +84,8 @@
 
   <header class="app-header">
     <a class="brand" href="home.html" aria-label="TypeBound home">
-      <img class="brand-mark" src="typebound-mark.png" alt="" width="48" height="44">
-      <img class="brand-word" src="typebound-wordmark.png" alt="TypeBound" width="147" height="20">
+      <img class="brand-mark" src="typebound-mark.png" alt="" width="44" height="44">
+      <img class="brand-word" src="typebound-wordmark.png" alt="TypeBound" width="107" height="20">
     </a>
     <span class="mode-pill">Leaderboard</span>
     <div class="header-actions">

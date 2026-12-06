@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Profile · TypeBound</title>
 <meta name="description" content="TypeBound — Your Skill. Your Climb. Competitive typing tests with 15, 30 and 60 second runs and live leaderboards.">
-<meta name="theme-color" content="#0B0D17">
+<meta name="theme-color" content="#F2F3F6">
 <meta property="og:title" content="TypeBound — Your Skill. Your Climb.">
 <meta property="og:description" content="Competitive typing tests with live leaderboards.">
 <meta property="og:type" content="website">
@@ -37,8 +37,8 @@
   <header class="topbar">
     <button class="icon-btn" id="menuBtn" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="sidebar"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <a class="brand" href="home.html" aria-label="TypeBound home">
-      <img class="brand-mark" src="typebound-mark.png" alt="" width="51" height="46">
-      <img class="brand-word" src="typebound-wordmark.png" alt="TypeBound" width="162" height="22">
+      <img class="brand-mark" src="typebound-mark.png" alt="" width="46" height="46">
+      <img class="brand-word" src="typebound-wordmark.png" alt="TypeBound" width="118" height="22">
     </a>
     <span class="tagline">Your Skill. Your Climb.</span>
     <div class="topbar-actions">
@@ -57,7 +57,7 @@
       <a class="nav-item" href="home.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg><span>Home</span></a>
       <a class="nav-item" href="profile.html" aria-current="page"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg><span>Profile</span></a>
       <a class="nav-item" href="leaderboard.html"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0V4z"/><path d="M8 6H4v1a4 4 0 0 0 4 4M16 6h4v1a4 4 0 0 1-4 4"/><path d="M12 13v4M9 21h6M10 17h4"/></svg><span>Leaderboard</span></a>
-      <div class="sidebar-foot"><img src="typebound-mark.png" alt="" width="42" height="38"><span>Better than<br>yesterday.</span></div>
+      <div class="sidebar-foot"><img src="typebound-mark.png" alt="" width="42" height="42"><span>Better than<br>yesterday.</span></div>
     </nav>
     <main class="content" id="main">
 
@@ -235,12 +235,6 @@
 
     var root = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img',
       'aria-label': 'WPM over time for ' + n + ' ' + dur + '-second runs, from ' + shortDate(chrono[0].created_at) + ' to ' + shortDate(chrono[n - 1].created_at) + '. Best ' + best + ' WPM, latest ' + wpms[n - 1] + ' WPM.' });
-    var defs = svg('defs');
-    var lg = svg('linearGradient', { id: 'tbLine', x1: '0', y1: '0', x2: '1', y2: '0' });
-    lg.appendChild(svg('stop', { offset: '0', 'stop-color': '#38BDF8' })); lg.appendChild(svg('stop', { offset: '1', 'stop-color': '#8B5CF6' }));
-    var ag = svg('linearGradient', { id: 'tbArea', x1: '0', y1: '0', x2: '0', y2: '1' });
-    ag.appendChild(svg('stop', { offset: '0', 'stop-color': '#8B5CF6', 'stop-opacity': '0.35' })); ag.appendChild(svg('stop', { offset: '1', 'stop-color': '#8B5CF6', 'stop-opacity': '0' }));
-    defs.appendChild(lg); defs.appendChild(ag); root.appendChild(defs);
 
     var grid = svg('g', { 'class': 'chart-grid' }), axis = svg('g', { 'class': 'chart-axis' });
     for (var k = 0; k <= 4; k++) {
@@ -256,8 +250,8 @@
     root.appendChild(axis);
 
     var pts = chrono.map(function (r, i) { return x(i).toFixed(1) + ',' + y(r.wpm).toFixed(1); });
-    root.appendChild(svg('path', { d: 'M' + pts[0] + ' L' + pts.slice(1).join(' L') + ' L' + x(n - 1).toFixed(1) + ',' + (H - B) + ' L' + L + ',' + (H - B) + ' Z', fill: 'url(#tbArea)' }));
-    root.appendChild(svg('path', { d: 'M' + pts.join(' L'), fill: 'none', stroke: 'url(#tbLine)', 'stroke-width': '3', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+    root.appendChild(svg('path', { d: 'M' + pts[0] + ' L' + pts.slice(1).join(' L') + ' L' + x(n - 1).toFixed(1) + ',' + (H - B) + ' L' + L + ',' + (H - B) + ' Z', 'class': 'chart-area' }));
+    root.appendChild(svg('path', { d: 'M' + pts.join(' L'), fill: 'none', 'class': 'chart-line', 'stroke-width': '3', 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
     chrono.forEach(function (r, i) {
       var c = svg('circle', { cx: x(i), cy: y(r.wpm), r: i === bestIdx ? 5.5 : 3.8, 'class': 'chart-dot' + (i === bestIdx ? ' best' : '') });
       c.appendChild(svg('title', {}, r.wpm + ' WPM \u2022 ' + r.accuracy + '% accuracy \u2022 ' + new Date(r.created_at).toLocaleString()));
